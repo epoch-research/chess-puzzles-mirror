@@ -11,6 +11,8 @@ from bench.task.chess_puzzles.scorer import chess_move
 
 PUZZLES_FILENAME = str(Path(__file__).parent / "puzzles.csv")
 VERSION = "2.1.0"
+# Output tokens across all of a sample's model turns (qa_agent), for every model.
+OUTPUT_TOKEN_BUDGET = 1_000_000
 
 QUESTION_TEMPLATE = (
     "Below is a FEN string representing the state of a chess game. Analyze the position and "
@@ -36,7 +38,7 @@ FINAL_ANSWER_PROMPT = (
 def chess_puzzles(
     *,
     epochs: int = 1,
-    max_output_tokens: int,
+    max_output_tokens: int = OUTPUT_TOKEN_BUDGET,
     compaction_threshold_tokens: int | None = None,
 ) -> Task:
     """Single-move chess puzzles, answered through qa_agent.
