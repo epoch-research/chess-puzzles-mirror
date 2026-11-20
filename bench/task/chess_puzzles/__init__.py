@@ -37,9 +37,11 @@ def chess_puzzles(
     *,
     epochs: int = 1,
     max_output_tokens: int,
-    compaction_threshold_tokens: int,
+    compaction_threshold_tokens: int | None = None,
 ) -> Task:
     """Single-move chess puzzles, answered through qa_agent.
+
+    Without `compaction_threshold_tokens`, qa_agent computes it from the model's context window.
 
     2.0.0 replaced the one-call harness (where a response cut off at the model's output token limit
     scored as no answer) with qa_agent, which continues cut-off responses and forces a final answer
