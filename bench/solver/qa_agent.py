@@ -6,6 +6,7 @@ from typing import TypeGuard
 from inspect_ai.log._transcript import transcript
 from inspect_ai.model import (
     ChatMessageAssistant,
+    ChatMessageTool,
     ChatMessageUser,
     CompactionNative,
     CompactionSummary,
@@ -19,7 +20,7 @@ from inspect_ai.model import (
 )
 from inspect_ai.model._compaction.types import CompactionStrategy
 from inspect_ai.solver import Generate, Solver, TaskState, solver
-from inspect_ai.tool import tool_with
+from inspect_ai.tool import ToolCallError, tool_with
 
 from bench.solver.forced_answer import forced_tool_choice, lowest_reasoning_effort
 from bench.solver.submission import SUBMIT_NAME, submit_answer, submit_if_called
@@ -107,6 +108,44 @@ def _drop_cut_off_tool_calls(output: ModelOutput) -> None:
         '("stop_reason"="max_tokens") before it finished'
     )
     output.message.tool_calls = None
+
+
+def _reject_unregistered_tool_calls(state: TaskState) -> None:
+    """Reject tool calls that name a tool this scaffold does not expose.
+
+    The scaffold exposes exactly one capability, `submit_answer`. Filtering here keeps that
+    guarantee in the scaffold instead of relying on the tool executor's "not found" path: a
+    prompt-injected instruction to call e.g. `read_file` or `bash` never reaches tool dispatch,
+    and the model gets an explicit error instead of silence.
+    """
+    calls = state.output.message.tool_calls
+    if not calls:
+        return
+
+    # The scaffold registers exactly one tool. Naming it here keeps the allow-list
+    # independent of how Inspect wraps the callable in `state.tools`; a scaffold
+    # that adds tools must extend this set.
+    allowed = {SUBMIT_NAME}
+    rejected = [call for call in calls if call.function not in allowed]
+    if not rejected:
+        return
+
+    transcript().info(
+        f"qa_agent: rejected {len(rejected)} tool call(s) to unexposed tool(s): "
+        + ", ".join(sorted({call.function for call in rejected}))
+    )
+    for call in rejected:
+        message = f"Tool {call.function} not found."
+        state.messages.append(
+            ChatMessageTool(
+                content=message,
+                function=call.function,
+                tool_call_id=call.id,
+                error=ToolCallError("parsing", message),
+            )
+        )
+
+    state.output.message.tool_calls = [call for call in calls if call.function in allowed] or None
 
 
 def _pick_compaction_strategy(model: Model, threshold: int) -> CompactionStrategy:
@@ -243,6 +282,7 @@ def qa_agent(
                 break
 
             _drop_cut_off_tool_calls(state.output)
+            _reject_unregistered_tool_calls(state)
             if await submit_if_called(state):
                 break
 
@@ -291,6 +331,7 @@ def qa_agent(
             await compact.record_output(input_messages, state.output)
             state.messages.append(state.output.message)
             _drop_cut_off_tool_calls(state.output)
+            _reject_unregistered_tool_calls(state)
             await submit_if_called(state)
 
         return state
