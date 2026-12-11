@@ -3,12 +3,12 @@
 import math
 from typing import TypeGuard
 
+from epoch_inspect_kit.compaction import CheckedCompactionSummary
 from inspect_ai.log._transcript import transcript
 from inspect_ai.model import (
     ChatMessageAssistant,
     ChatMessageUser,
     CompactionNative,
-    CompactionSummary,
     ContentReasoning,
     ContentText,
     GenerateConfig,
@@ -119,7 +119,7 @@ def _pick_compaction_strategy(model: Model, threshold: int) -> CompactionStrateg
     """
     if _is_openai(model):
         return CompactionNative(threshold=threshold)
-    return CompactionSummary(threshold=threshold)
+    return CheckedCompactionSummary(threshold=threshold)
 
 
 @solver
