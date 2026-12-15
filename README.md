@@ -8,7 +8,7 @@ Despite the name, this is not a live mirror: it's a snapshot of our internal (pr
 2. lightly editing a few commit messages that referenced unrelated internal work;
 3. adding a final commit that makes the code standalone (grader model resolved via Inspect model roles rather than our internal provider wrappers, plus `pyproject.toml`, `uv.lock` and this README).
 
-It was refreshed on 2026-10-14, for version 2.0.1 of the task, again on 2026-10-26 to add the Decision variant, on 2026-10-28 to continue responses cut off mid-tool-call, on 2026-11-03 for a comment on log publishing, on 2026-11-05 for version 2.1.0 (moves also accepted in SAN), and on 2026-12-11 for the checked summary compaction from [`epoch-inspect-kit`](https://github.com/epoch-research/epoch-inspect-kit-public), each time by repeating step 1 on the internal repo and appending the new commits, then adding a commit that makes the new code standalone (see below).
+It was refreshed on 2026-10-14, for version 2.0.1 of the task, again on 2026-10-26 to add the Decision variant, on 2026-10-28 to continue responses cut off mid-tool-call, on 2026-11-03 for a comment on log publishing, on 2026-11-05 for version 2.1.0 (moves also accepted in SAN), on 2026-12-11 for the checked summary compaction from [`epoch-inspect-kit`](https://github.com/epoch-research/epoch-inspect-kit-public), and on 2026-12-15 for default values of the two task arguments, each time by repeating step 1 on the internal repo and appending the new commits, then adding a commit that makes the new code standalone (see below).
 
 Earlier commits import internal modules that aren't included here, so only the latest commit is runnable. Some commit messages mention other internal benchmarks and tooling that aren't part of this repo.
 
@@ -23,10 +23,9 @@ A second task, **Chess Puzzles (Decision)**, is for models that can't write text
 ```sh
 uv sync
 uv run inspect eval 'bench/task/chess_puzzles/__init__.py@Chess Puzzles' \
-    --model openai/gpt-5.5 \
-    -T max_output_tokens=1000000 -T compaction_threshold_tokens=945000
+    --model openai/gpt-5.5
 ```
 
-Both task arguments are required. Our runs use a budget of 1,000,000 output tokens and a compaction threshold of 90% of the model's context window (945,000 for a 1.05M-token window).
+This uses the settings of our runs: a budget of 1,000,000 output tokens and a compaction threshold of 90% of the model's context window (945,000 for a 1.05M-token window). Either can be set with `-T max_output_tokens=N` or `-T compaction_threshold_tokens=N`; the threshold has to be given for a model whose context window Inspect doesn't know.
 
 Internally, models are called through Epoch's own provider wrappers; here they go through Inspect's standard providers, so set the usual API key environment variables (e.g. `OPENAI_API_KEY`). One behavior differs as a result: when the budget runs out, our runs make the forced final call at the model's lowest reasoning effort, read from our internal model config. Here it uses the model's default effort (see `bench/solver/forced_answer.py`).

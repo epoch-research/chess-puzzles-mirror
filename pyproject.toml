@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-epoch-inspect-kit = { git = "https://github.com/epoch-research/epoch-inspect-kit-public", rev = "fb486f2a8719c4c5e8dae82effe513878debc0be" }
+epoch-inspect-kit = { git = "https://github.com/epoch-research/epoch-inspect-kit-public", rev = "3679d5a888d8202d8d07e6247d28180893a7124e" }
 
 [build-system]
 requires = ["hatchling"]

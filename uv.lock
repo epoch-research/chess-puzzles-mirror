@@ -258,7 +258,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "chess", specifier = "==1.11.2" },
-    { name = "epoch-inspect-kit", git = "https://github.com/epoch-research/epoch-inspect-kit-public?rev=fb486f2a8719c4c5e8dae82effe513878debc0be" },
+    { name = "epoch-inspect-kit", git = "https://github.com/epoch-research/epoch-inspect-kit-public?rev=3679d5a888d8202d8d07e6247d28180893a7124e" },
     { name = "inspect-ai", specifier = "==0.3.273" },
     { name = "openai" },
 ]
@@ -297,7 +297,7 @@ wheels = [
 [[package]]
 name = "epoch-inspect-kit"
 version = "0.0.1"
-source = { git = "https://github.com/epoch-research/epoch-inspect-kit-public?rev=fb486f2a8719c4c5e8dae82effe513878debc0be#fb486f2a8719c4c5e8dae82effe513878debc0be" }
+source = { git = "https://github.com/epoch-research/epoch-inspect-kit-public?rev=3679d5a888d8202d8d07e6247d28180893a7124e#3679d5a888d8202d8d07e6247d28180893a7124e" }
 dependencies = [
     { name = "inspect-ai" },
 ]
