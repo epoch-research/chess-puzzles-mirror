@@ -5,9 +5,13 @@ description = "Epoch AI's Chess Puzzles benchmark, as an Inspect task"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "chess==1.11.2",
+    "epoch-inspect-kit",
     "inspect-ai==0.3.273",
     "openai",
 ]
+
+[tool.uv.sources]
+epoch-inspect-kit = { git = "https://github.com/epoch-research/epoch-inspect-kit-public", rev = "3679d5a888d8202d8d07e6247d28180893a7124e" }
 
 [build-system]
 requires = ["hatchling"]

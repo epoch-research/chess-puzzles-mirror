@@ -3,12 +3,12 @@
 import math
 from typing import TypeGuard
 
+from epoch_inspect_kit.compaction import CheckedCompactionSummary
 from inspect_ai.log._transcript import transcript
 from inspect_ai.model import (
     ChatMessageAssistant,
     ChatMessageUser,
     CompactionNative,
-    CompactionSummary,
     ContentReasoning,
     ContentText,
     GenerateConfig,
@@ -16,6 +16,7 @@ from inspect_ai.model import (
     ModelOutput,
     compaction,
     get_model,
+    get_model_info,
 )
 from inspect_ai.model._compaction.types import CompactionStrategy
 from inspect_ai.solver import Generate, Solver, TaskState, solver
@@ -23,6 +24,10 @@ from inspect_ai.tool import tool_with
 
 from bench.solver.forced_answer import forced_tool_choice, lowest_reasoning_effort
 from bench.solver.submission import SUBMIT_NAME, submit_answer, submit_if_called
+
+# Where the message history is compacted when no threshold is given: this fraction of the model's
+# context window, what scripts/hawkbench.py computes for a run on Hawk.
+COMPACTION_THRESHOLD_FRACTION = 0.9
 
 # Output cap for the forced final answer. The answer itself is a few tokens, but at their lowest
 # reasoning effort some models (those without `none`) still reason briefly first.
@@ -119,14 +124,31 @@ def _pick_compaction_strategy(model: Model, threshold: int) -> CompactionStrateg
     """
     if _is_openai(model):
         return CompactionNative(threshold=threshold)
-    return CompactionSummary(threshold=threshold)
+    return CheckedCompactionSummary(threshold=threshold)
+
+
+def _compaction_threshold(model: Model, tokens: int | None) -> int:
+    """`tokens` when given, else `COMPACTION_THRESHOLD_FRACTION` of the model's context window.
+
+    Raises for a model whose context window Inspect does not know, where Inspect's own fractional
+    threshold would quietly assume a default window.
+    """
+    if tokens is not None:
+        return tokens
+    info = get_model_info(model)
+    if info is None or info.context_length is None:
+        raise ValueError(
+            f"qa_agent: no context window is known for {model}, so its compaction threshold "
+            "cannot be computed. Pass compaction_threshold_tokens."
+        )
+    return int(info.context_length * COMPACTION_THRESHOLD_FRACTION)
 
 
 @solver
 def qa_agent(
     *,
     max_output_tokens: int,
-    compaction_threshold_tokens: int,
+    compaction_threshold_tokens: int | None,
     final_answer_prompt: str,
     submit_description: str | None = None,
 ) -> Solver:
@@ -153,7 +175,8 @@ def qa_agent(
       max_output_tokens: Output token budget across all model turns in the loop. When exhausted, the
         loop exits and the last assistant message is used as the final output.
       compaction_threshold_tokens: Input token threshold that triggers compaction of the message
-        history.
+        history. None is `COMPACTION_THRESHOLD_FRACTION` of the model's context window. The
+        threshold used is recorded as `metadata["compaction_threshold_tokens"]`.
       final_answer_prompt: User message asking for an immediate answer once the budget runs out.
       submit_description: Optional override for the submit tool's description.
     """
@@ -170,8 +193,10 @@ def qa_agent(
         state.tools = [submit_tool]
 
         model = get_model()
+        threshold = _compaction_threshold(model, compaction_threshold_tokens)
+        state.metadata["compaction_threshold_tokens"] = threshold
         compact = compaction(
-            strategy=_pick_compaction_strategy(model, compaction_threshold_tokens),
+            strategy=_pick_compaction_strategy(model, threshold),
             prefix=state.messages[:],
             tools=state.tools,
             model=model,

@@ -11,6 +11,8 @@ from bench.task.chess_puzzles.scorer import chess_move
 
 PUZZLES_FILENAME = str(Path(__file__).parent / "puzzles.csv")
 VERSION = "2.1.0"
+# Output tokens across all of a sample's model turns (qa_agent), for every model.
+OUTPUT_TOKEN_BUDGET = 1_000_000
 
 QUESTION_TEMPLATE = (
     "Below is a FEN string representing the state of a chess game. Analyze the position and "
@@ -36,10 +38,12 @@ FINAL_ANSWER_PROMPT = (
 def chess_puzzles(
     *,
     epochs: int = 1,
-    max_output_tokens: int,
-    compaction_threshold_tokens: int,
+    max_output_tokens: int = OUTPUT_TOKEN_BUDGET,
+    compaction_threshold_tokens: int | None = None,
 ) -> Task:
     """Single-move chess puzzles, answered through qa_agent.
+
+    Without `compaction_threshold_tokens`, qa_agent computes it from the model's context window.
 
     2.0.0 replaced the one-call harness (where a response cut off at the model's output token limit
     scored as no answer) with qa_agent, which continues cut-off responses and forces a final answer
