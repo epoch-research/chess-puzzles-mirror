@@ -49,7 +49,7 @@ def structured_answer(
                 parameters=ToolParams(properties={"answer": field(state)}, required=["answer"]),
             ).as_tool()
         ]
-        state.tool_choice = forced_tool_choice(str(state.model), SUBMIT_NAME)
+        state.tool_choice = forced_tool_choice(state.model, SUBMIT_NAME)
         submitted = False
         for attempt in range(MAX_SUBMIT_ATTEMPTS):
             if attempt > 0 and not state.output.message.tool_calls:
