@@ -299,17 +299,16 @@ def qa_agent(
         state.metadata["forced_final_answer"] = exhausted
         state.metadata["reasoning_replaced_by_summary"] = reasoning_summaries
         if exhausted:
-            model_name = str(state.model)
             state.messages.append(ChatMessageUser(content=final_answer_prompt))
             input_messages, _ = await compact.compact_input(state.messages)
             state.output = await model.generate(
                 input=input_messages,
                 tools=state.tools,
-                tool_choice=forced_tool_choice(model_name, SUBMIT_NAME),
+                tool_choice=forced_tool_choice(state.model, SUBMIT_NAME),
                 config=FULL_REASONING_HISTORY.merge(
                     GenerateConfig(
                         max_tokens=FINAL_ANSWER_MAX_TOKENS,
-                        reasoning_effort=lowest_reasoning_effort(model_name),
+                        reasoning_effort=lowest_reasoning_effort(state.model),
                     )
                 ),
             )
